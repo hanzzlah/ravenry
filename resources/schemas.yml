@@ -1,0 +1,22 @@
+resources:
+  schemas:
+    bronze_schema:
+      name: bronze
+      catalog_name: ${var.catalog}
+      comment: Raw landing zone for Ravenry events and files
+    silver_schema:
+      name: silver
+      catalog_name: ${var.catalog}
+      comment: Cleaned and deduplicated Ravenry tables
+    gold_schema:
+      name: gold
+      catalog_name: ${var.catalog}
+      comment: Business-ready star schema models
+
+  volumes:
+    raw_landing:
+      name: raw_landing
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze_schema.name}
+      volume_type: MANAGED
+      comment: Drop zone for clickstream, order, and carrier files

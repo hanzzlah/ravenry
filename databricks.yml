@@ -1,0 +1,31 @@
+bundle:
+  name: ravenry
+
+include:
+  - resources/*.yml
+
+artifacts:
+  ravenry_whl:
+    type: whl
+    build: python -m build --wheel
+    path: .
+    dynamic_version: true
+
+variables:
+  catalog:
+    description: Target Unity Catalog name
+    default: ravenry_dev
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: ravenry_dev
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: ravenry_prod
