@@ -17,6 +17,7 @@ jobs:
       - name: Run unit tests
         run: |
           pip install build setuptools wheel pytest
+          pip install -e .
           pytest
       - uses: databricks/setup-cli@main
       - name: Validate bundle
