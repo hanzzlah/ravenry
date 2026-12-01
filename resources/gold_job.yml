@@ -1,0 +1,43 @@
+resources:
+  jobs:
+    gold_aggregation:
+      name: ravenry-gold-aggregation
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: gold_sku_performance
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_sku_performance.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+        - task_key: gold_customer_360
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_customer_360.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+        - task_key: gold_warehouse_risk
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_warehouse_risk.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+        - task_key: gold_dq_summary
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_dq_summary.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
