@@ -16,3 +16,10 @@ resources:
             parameters:
               - "${var.catalog}"
               - "${resources.schemas.bronze_schema.name}"
+        - task_key: ingest_orders
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/ingest_orders.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
