@@ -17,3 +17,19 @@ resources:
               - "${var.catalog}"
               - "${resources.schemas.bronze_schema.name}"
               - "${resources.schemas.silver_schema.name}"
+        - task_key: silver_clickstream
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_clickstream.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
+        - task_key: silver_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_inventory.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
