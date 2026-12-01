@@ -1,0 +1,19 @@
+resources:
+  jobs:
+    silver_transformation:
+      name: ravenry-silver-transformation
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: silver_orders
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_orders.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
