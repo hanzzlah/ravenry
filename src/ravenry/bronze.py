@@ -67,3 +67,68 @@ def ingest_orders_bronze(spark, catalog: str, bronze_schema: str, db_uri: str) -
         .option("overwriteSchema", "true")
         .saveAsTable(target_table)
     )
+
+def get_clickstream_paths(catalog: str, bronze_schema: str) -> dict[str, str]:
+    base_volume = f"/Volumes/{catalog}/{bronze_schema}/raw_landing"
+    return {
+        "checkpoint": f"{base_volume}/_checkpoints/clickstream",
+        "target_table": f"{catalog}.{bronze_schema}.clickstream_raw",
+    }
+
+def build_kafka_options(
+    bootstrap_server: str,
+    ca_pem: str,
+    service_cert: str,
+    service_key: str,
+    topic: str = "clickstream",
+) -> dict[str, str]:
+    return {
+        "kafka.bootstrap.servers": bootstrap_server.strip(),
+        "subscribe": topic,
+        "startingOffsets": "earliest",
+        "kafka.security.protocol": "SSL",
+        "kafka.ssl.truststore.type": "PEM",
+        "kafka.ssl.truststore.certificates": ca_pem.strip(),
+        "kafka.ssl.keystore.type": "PEM",
+        "kafka.ssl.keystore.certificate.chain": service_cert.strip(),
+        "kafka.ssl.keystore.key": service_key.strip(),
+    }
+
+def ingest_clickstream_bronze(
+    spark,
+    catalog: str,
+    bronze_schema: str,
+    bootstrap_server: str,
+    ca_pem: str,
+    service_cert: str,
+    service_key: str,
+) -> None:
+    from pyspark.sql import functions as F # type:ignore
+
+    paths = get_clickstream_paths(catalog, bronze_schema)
+    kafka_opts = build_kafka_options(bootstrap_server, ca_pem, service_cert, service_key)
+
+    df = (
+        spark.readStream.format("kafka")
+        .options(**kafka_opts)
+        .load()
+        .select(
+            F.col("key").cast("string").alias("event_key"),
+            F.col("value").cast("string").alias("raw_payload"),
+            F.col("topic"),
+            F.col("partition"),
+            F.col("offset"),
+            F.col("timestamp").alias("kafka_ts"),
+        )
+        .withColumn("_ingested_at", F.current_timestamp())
+        .withColumn("_source_file", F.lit("aiven:clickstream"))
+    )
+
+    query = (
+        df.writeStream.format("delta")
+        .option("checkpointLocation", paths["checkpoint"])
+        .option("mergeSchema", "true")
+        .trigger(availableNow=True)
+        .toTable(paths["target_table"])
+    )
+    query.awaitTermination()
