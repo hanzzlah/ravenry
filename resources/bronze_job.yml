@@ -1,0 +1,18 @@
+resources:
+  jobs:
+    bronze_ingestion:
+      name: ravenry-bronze-ingestion
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: ingest_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/ingest_inventory.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
