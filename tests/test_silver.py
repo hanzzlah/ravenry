@@ -7,13 +7,13 @@ from ravenry.silver import (
     validate_order_record,
 )
 
-def test_get_orders_silver_tables():
+def test_get_orders_silver_tables(uc_names):
     tables = get_orders_silver_tables(
-        "ravenry_dev", "dev_hanzlahyasir_bronze", "dev_hanzlahyasir_silver"
+        uc_names["catalog"], uc_names["bronze"], uc_names["silver"]
     )
-    assert tables["source"] == "ravenry_dev.dev_hanzlahyasir_bronze.orders_raw"
-    assert tables["silver"] == "ravenry_dev.dev_hanzlahyasir_silver.orders_silver"
-    assert tables["quarantine"] == "ravenry_dev.dev_hanzlahyasir_silver.orders_quarantine"
+    assert tables["source"] == "test_catalog.bronze.orders_raw"
+    assert tables["silver"] == "test_catalog.silver.orders_silver"
+    assert tables["quarantine"] == "test_catalog.silver.orders_quarantine"
 
 def test_validate_order_record():
     valid = {
@@ -28,12 +28,12 @@ def test_validate_order_record():
     assert validate_order_record({**valid, "status": "UNKNOWN"}) == "invalid_status"
     assert validate_order_record({**valid, "sku": "RVN-FAKE-99"}) == "unknown_sku"
 
-def test_clickstream_tables_and_validation():
+def test_clickstream_tables_and_validation(uc_names):
     tables = get_clickstream_silver_tables(
-        "ravenry_dev", "dev_hanzlahyasir_bronze", "dev_hanzlahyasir_silver"
+        uc_names["catalog"], uc_names["bronze"], uc_names["silver"]
     )
-    assert tables["silver"] == "ravenry_dev.dev_hanzlahyasir_silver.clickstream_silver"
-    assert tables["quarantine"] == "ravenry_dev.dev_hanzlahyasir_silver.clickstream_quarantine"
+    assert tables["silver"] == "test_catalog.silver.clickstream_silver"
+    assert tables["quarantine"] == "test_catalog.silver.clickstream_quarantine"
 
     valid = {"event_id": "e1", "sku": "RVN-CLOAK-01", "event_type": "page_view"}
     assert validate_clickstream_record(valid) is None
@@ -41,12 +41,12 @@ def test_clickstream_tables_and_validation():
     assert validate_clickstream_record({**valid, "sku": None}) == "invalid_sku"
     assert validate_clickstream_record({**valid, "event_type": "BOT_SCRAPE"}) == "invalid_event_type"
 
-def test_inventory_tables_and_validation():
+def test_inventory_tables_and_validation(uc_names):
     tables = get_inventory_silver_tables(
-        "ravenry_dev", "dev_hanzlahyasir_bronze", "dev_hanzlahyasir_silver"
+        uc_names["catalog"], uc_names["bronze"], uc_names["silver"]
     )
-    assert tables["silver"] == "ravenry_dev.dev_hanzlahyasir_silver.inventory_silver"
-    assert tables["quarantine"] == "ravenry_dev.dev_hanzlahyasir_silver.inventory_quarantine"
+    assert tables["silver"] == "test_catalog.silver.inventory_silver"
+    assert tables["quarantine"] == "test_catalog.silver.inventory_quarantine"
 
     valid = {"sku": "RVN-CLOAK-01", "warehouse": "WH-NORTH", "stock_qty": 10, "delayed_shipments": 1}
     assert validate_inventory_record(valid) is None

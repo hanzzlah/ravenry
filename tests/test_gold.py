@@ -6,14 +6,14 @@ from ravenry.gold import (
     get_gold_tables,
 )
 
-def test_get_gold_tables():
+def test_get_gold_tables(uc_names):
     tables = get_gold_tables(
-        "ravenry_dev", "dev_hanzlahyasir_silver", "dev_hanzlahyasir_gold"
+        uc_names["catalog"], uc_names["silver"], uc_names["gold"]
     )
-    assert tables["orders"] == "ravenry_dev.dev_hanzlahyasir_silver.orders_silver"
-    assert tables["clickstream"] == "ravenry_dev.dev_hanzlahyasir_silver.clickstream_silver"
-    assert tables["inventory"] == "ravenry_dev.dev_hanzlahyasir_silver.inventory_silver"
-    assert tables["sku_performance"] == "ravenry_dev.dev_hanzlahyasir_gold.sku_performance_gold"
+    assert tables["orders"] == "test_catalog.silver.orders_silver"
+    assert tables["clickstream"] == "test_catalog.silver.clickstream_silver"
+    assert tables["inventory"] == "test_catalog.silver.inventory_silver"
+    assert tables["sku_performance"] == "test_catalog.gold.sku_performance_gold"
 
 def test_classify_stock_health():
     assert classify_stock_health(stock_qty=5, delayed_shipments=0) == "CRITICAL"
@@ -25,13 +25,13 @@ def test_compute_conversion_rate():
     assert compute_conversion_rate(orders=5, views=20) == 0.25
     assert compute_conversion_rate(orders=3, views=0) == 0.0
 
-def test_extra_gold_tables():
+def test_extra_gold_tables(uc_names):
     tables = get_gold_tables(
-        "ravenry_dev", "dev_hanzlahyasir_silver", "dev_hanzlahyasir_gold"
+        uc_names["catalog"], uc_names["silver"], uc_names["gold"]
     )
-    assert tables["customer_360"] == "ravenry_dev.dev_hanzlahyasir_gold.customer_360_gold"
-    assert tables["warehouse_risk"] == "ravenry_dev.dev_hanzlahyasir_gold.warehouse_risk_gold"
-    assert tables["dq_quarantine_summary"] == "ravenry_dev.dev_hanzlahyasir_gold.dq_quarantine_summary_gold"
+    assert tables["customer_360"] == "test_catalog.gold.customer_360_gold"
+    assert tables["warehouse_risk"] == "test_catalog.gold.warehouse_risk_gold"
+    assert tables["dq_quarantine_summary"] == "test_catalog.gold.dq_quarantine_summary_gold"
 
 def test_classify_customer_tier():
     assert classify_customer_tier(total_spend=250.0, total_orders=1) == "VIP"
