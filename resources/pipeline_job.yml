@@ -1,0 +1,119 @@
+resources:
+  jobs:
+    ravenry_medallion_pipeline:
+      name: ravenry-medallion-pipeline
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        # --- BRONZE LAYER ---
+        - task_key: ingest_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/ingest_inventory.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+
+        - task_key: ingest_orders
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/ingest_orders.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+
+        - task_key: ingest_clickstream
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/ingest_clickstream.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+
+        # --- SILVER LAYER ---
+        - task_key: silver_inventory
+          depends_on:
+            - task_key: ingest_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_inventory.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
+
+        - task_key: silver_orders
+          depends_on:
+            - task_key: ingest_orders
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_orders.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
+
+        - task_key: silver_clickstream
+          depends_on:
+            - task_key: ingest_clickstream
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/silver_clickstream.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.bronze_schema.name}"
+              - "${resources.schemas.silver_schema.name}"
+
+        # --- GOLD LAYER ---
+        - task_key: gold_sku_performance
+          depends_on:
+            - task_key: silver_orders
+            - task_key: silver_clickstream
+            - task_key: silver_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_sku_performance.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+
+        - task_key: gold_customer_360
+          depends_on:
+            - task_key: silver_orders
+            - task_key: silver_clickstream
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_customer_360.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+
+        - task_key: gold_warehouse_risk
+          depends_on:
+            - task_key: silver_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_warehouse_risk.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+
+        - task_key: gold_dq_summary
+          depends_on:
+            - task_key: silver_orders
+            - task_key: silver_clickstream
+            - task_key: silver_inventory
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_dq_summary.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
