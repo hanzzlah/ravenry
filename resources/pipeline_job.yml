@@ -117,3 +117,25 @@ resources:
               - "${var.catalog}"
               - "${resources.schemas.silver_schema.name}"
               - "${resources.schemas.gold_schema.name}"
+        
+        - task_key: gold_daily_revenue_trend
+          depends_on:
+            - task_key: silver_orders
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_daily_revenue_trend.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"
+
+        - task_key: gold_clickstream_funnel
+          depends_on:
+            - task_key: silver_clickstream
+          environment_key: default
+          spark_python_task:
+            python_file: ../jobs/gold_clickstream_funnel.py
+            parameters:
+              - "${var.catalog}"
+              - "${resources.schemas.silver_schema.name}"
+              - "${resources.schemas.gold_schema.name}"

@@ -14,6 +14,8 @@ def get_gold_tables(
         "customer_360": f"{catalog}.{gold_schema}.customer_360_gold",
         "warehouse_risk": f"{catalog}.{gold_schema}.warehouse_risk_gold",
         "dq_quarantine_summary": f"{catalog}.{gold_schema}.dq_quarantine_summary_gold",
+        "daily_revenue_trend": f"{catalog}.{gold_schema}.daily_revenue_trend_gold",
+        "clickstream_funnel": f"{catalog}.{gold_schema}.clickstream_funnel_gold",
     }
 
 def classify_stock_health(stock_qty: int, delayed_shipments: int) -> str:
@@ -41,6 +43,19 @@ def classify_warehouse_risk(total_stock: int, delayed_shipments: int) -> str:
     if total_stock <= 40 or delayed_shipments >= 3:
         return "MEDIUM"
     return "LOW"
+
+def compute_average_order_value(total_revenue: float, order_count: int) -> float:
+    if order_count <= 0:
+        return 0.0
+    return round(total_revenue / order_count, 2)
+
+def get_funnel_stage_order(event_type: str) -> int:
+    stages = {
+        "page_view": 1,
+        "add_to_cart": 2,
+        "checkout_start": 3,
+    }
+    return stages.get(event_type, 99)
 
 def build_sku_performance_gold(
     spark, catalog: str, silver_schema: str, gold_schema: str
@@ -213,4 +228,66 @@ def build_dq_quarantine_summary_gold(
         .mode("overwrite")
         .option("overwriteSchema", "true")
         .saveAsTable(tables["dq_quarantine_summary"])
+    )
+
+def build_daily_revenue_trend_gold(
+    spark, catalog: str, silver_schema: str, gold_schema: str
+) -> None:
+    from pyspark.sql import functions as F  # type:ignore
+
+    tables = get_gold_tables(catalog, silver_schema, gold_schema)
+
+    gold_df = (
+        spark.read.table(tables["orders"])
+        .withColumn("order_date", F.to_date("updated_at"))
+        .groupBy("order_date")
+        .agg(
+            F.count("*").alias("total_orders"),
+            F.sum(F.when(F.col("status") != "CREATED", 1).otherwise(0)).alias("paid_orders"),
+            F.round(F.sum("amount"), 2).alias("daily_revenue"),
+        )
+        .withColumn(
+            "avg_order_value",
+            F.when(F.col("total_orders") > 0, F.round(F.col("daily_revenue") / F.col("total_orders"), 2))
+            .otherwise(F.lit(0.0)),
+        )
+        .withColumn("_updated_at", F.current_timestamp())
+    )
+
+    (
+        gold_df.write.format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .saveAsTable(tables["daily_revenue_trend"])
+    )
+
+def build_clickstream_funnel_gold(
+    spark, catalog: str, silver_schema: str, gold_schema: str
+) -> None:
+    from pyspark.sql import functions as F  # type:ignore
+
+    tables = get_gold_tables(catalog, silver_schema, gold_schema)
+
+    gold_df = (
+        spark.read.table(tables["clickstream"])
+        .groupBy("event_type")
+        .agg(
+            F.count("*").alias("event_count"),
+            F.countDistinct("user_email").alias("unique_users"),
+        )
+        .withColumn(
+            "stage_order",
+            F.when(F.col("event_type") == "page_view", F.lit(1))
+            .when(F.col("event_type") == "add_to_cart", F.lit(2))
+            .when(F.col("event_type") == "checkout_start", F.lit(3))
+            .otherwise(F.lit(99)),
+        )
+        .withColumn("_updated_at", F.current_timestamp())
+    )
+
+    (
+        gold_df.write.format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .saveAsTable(tables["clickstream_funnel"])
     )

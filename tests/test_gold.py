@@ -4,6 +4,8 @@ from ravenry.gold import (
     classify_warehouse_risk,
     compute_conversion_rate,
     get_gold_tables,
+    compute_average_order_value,
+    get_funnel_stage_order
 )
 
 def test_get_gold_tables(uc_names):
@@ -44,3 +46,13 @@ def test_classify_warehouse_risk():
     assert classify_warehouse_risk(total_stock=80, delayed_shipments=6) == "HIGH"
     assert classify_warehouse_risk(total_stock=30, delayed_shipments=1) == "MEDIUM"
     assert classify_warehouse_risk(total_stock=80, delayed_shipments=1) == "LOW"
+
+def test_compute_average_order_value():
+    assert compute_average_order_value(total_revenue=300.0, order_count=3) == 100.0
+    assert compute_average_order_value(total_revenue=0.0, order_count=0) == 0.0
+
+def test_get_funnel_stage_order():
+    assert get_funnel_stage_order("page_view") == 1
+    assert get_funnel_stage_order("add_to_cart") == 2
+    assert get_funnel_stage_order("checkout_start") == 3
+    assert get_funnel_stage_order("other") == 99
